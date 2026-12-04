@@ -1,0 +1,16 @@
+{
+  "name": "agritwin-ai",
+  "version": "1.0.0",
+  "description": "AgriTwin AI – Intelligent Smart Agriculture Digital Twin Platform (MERN Stack)",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "dev": "concurrently -n \"BACKEND,FRONTEND\" -c \"green,cyan\" \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "start": "npm start --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "seed": "node backend/utils/seed.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
