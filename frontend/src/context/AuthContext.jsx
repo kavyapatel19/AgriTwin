@@ -26,11 +26,13 @@ export function AuthProvider({ children }) {
       const u = res.data?.data?.user;
       setUser(u);
       localStorage.setItem('agritwin_user', JSON.stringify(u));
-    } catch {
-      localStorage.removeItem('agritwin_token');
-      localStorage.removeItem('agritwin_user');
-      setToken(null);
-      setUser(null);
+    } catch (err) {
+      if (err?.response?.status === 401) {
+        localStorage.removeItem('agritwin_token');
+        localStorage.removeItem('agritwin_user');
+        setToken(null);
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }

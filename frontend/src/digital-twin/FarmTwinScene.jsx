@@ -1,7 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Html, Sky } from '@react-three/drei';
-import * as THREE from 'three';
 
 export const TWIN_MODES = [
   { id: 'normal', label: 'Normal Farm View' },
@@ -45,7 +44,6 @@ function getZoneColor(zone, mode) {
     if (risk === 'moderate') return '#F59E0B';
     return '#16A34A';
   }
-  // Normal soil tone
   return '#5C4033';
 }
 
@@ -103,7 +101,6 @@ function CropRows({ zone, mode }) {
               </group>
             );
           }
-          // Vegetables / Groundnut / Default leafy row
           return (
             <mesh key={`${rIdx}-${cIdx}`} position={[cx, 0.28, rz]} castShadow>
               <sphereGeometry args={[0.28, 7, 6]} />
@@ -136,7 +133,7 @@ function SensorBeacon({ sensorStatus = 'online', onClick }) {
       </mesh>
       <mesh ref={pulseRef} position={[0, 1.85, 0]}>
         <sphereGeometry args={[0.22, 12, 12]} />
-        <meshStandardMaterial color={beaconColor} emissive={beaconColor} emissiveIntensity={0.8} />
+        <meshStandardMaterial color={beaconColor} emissive={beaconColor} emissiveIntensity={0.85} />
       </mesh>
     </group>
   );
@@ -148,37 +145,42 @@ function ZonePlot({ zone, position, mode, isSelected, sensorStatus, onSelect }) 
 
   return (
     <group position={position}>
+      {/* Raised Timber / Field Curb Frame */}
+      <mesh position={[0, 0.08, 0]} receiveShadow>
+        <boxGeometry args={[9.5, 0.24, 9.5]} />
+        <meshStandardMaterial color={isSelected ? '#84CC16' : '#78716C'} roughness={0.9} />
+      </mesh>
+
       {/* Soil Plot Base */}
       <mesh
+        position={[0, 0.14, 0]}
         receiveShadow
         castShadow
+        onPointerOver={() => {
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
         onClick={(e) => {
           e.stopPropagation();
           onSelect(zone);
         }}
       >
-        <boxGeometry args={[9.2, 0.35, 9.2]} />
+        <boxGeometry args={[9.15, 0.28, 9.15]} />
         <meshStandardMaterial
           color={soilColor}
           roughness={0.85}
           emissive={isSelected ? '#84CC16' : '#000000'}
-          emissiveIntensity={isSelected ? 0.28 : 0}
+          emissiveIntensity={isSelected ? 0.22 : 0}
         />
       </mesh>
-
-      {/* Selection Border Frame */}
-      {isSelected && (
-        <mesh position={[0, 0.22, 0]}>
-          <boxGeometry args={[9.5, 0.08, 9.5]} />
-          <meshStandardMaterial color="#84CC16" wireframe />
-        </mesh>
-      )}
 
       {/* Crop Geometry */}
       <CropRows zone={zone} mode={mode} />
 
       {/* Lateral Irrigation Pipe */}
-      <mesh position={[0, 0.24, -4.1]} rotation={[0, 0, Math.PI / 2]}>
+      <mesh position={[0, 0.3, -4.1]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.08, 0.08, 8.8, 8]} />
         <meshStandardMaterial
           color={valveActive ? '#38BDF8' : '#64748B'}
@@ -191,16 +193,16 @@ function ZonePlot({ zone, position, mode, isSelected, sensorStatus, onSelect }) 
       <SensorBeacon sensorStatus={sensorStatus} onClick={(e) => { e.stopPropagation(); onSelect(zone); }} />
 
       {/* Floating Zone Label */}
-      <Html position={[0, 2.4, 0]} center distanceFactor={24} style={{ pointerEvents: 'none' }}>
+      <Html position={[0, 2.5, 0]} center distanceFactor={24} style={{ pointerEvents: 'none' }}>
         <div
           className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold shadow-md whitespace-nowrap border ${
             isSelected
               ? 'bg-[#166534] text-white border-[#84CC16]'
-              : 'bg-white/95 text-slate-800 border-slate-200'
+              : 'bg-white/95 text-[#1E293B] border-slate-200'
           }`}
         >
           <span>{zone.name}</span>
-          <span className="ml-1.5 opacity-80">
+          <span className="ml-1.5 opacity-85 tabular-nums">
             {mode === 'temperature'
               ? `${zone.twinState?.airTemperature ?? '-'}°C`
               : mode === 'health'
@@ -217,17 +219,14 @@ function WaterTank({ levelPct = 75 }) {
   const fillHeight = Math.max(0.2, (levelPct / 100) * 2.4);
   return (
     <group position={[-13.5, 0, -10]}>
-      {/* Stand Legs */}
       <mesh position={[0, 0.7, 0]} castShadow>
         <cylinderGeometry args={[1.4, 1.6, 1.4, 12]} />
         <meshStandardMaterial color="#475569" metalness={0.4} />
       </mesh>
-      {/* Outer Tank Shell */}
       <mesh position={[0, 2.7, 0]} castShadow>
         <cylinderGeometry args={[1.45, 1.45, 2.6, 18]} />
         <meshStandardMaterial color="#E2E8F0" transparent opacity={0.45} />
       </mesh>
-      {/* Inner Water Level */}
       <mesh position={[0, 1.4 + fillHeight / 2, 0]}>
         <cylinderGeometry args={[1.32, 1.32, fillHeight, 18]} />
         <meshStandardMaterial color="#0284C7" emissive="#0369A1" emissiveIntensity={0.2} />
@@ -235,6 +234,38 @@ function WaterTank({ levelPct = 75 }) {
       <Html position={[0, 4.4, 0]} center distanceFactor={24} style={{ pointerEvents: 'none' }}>
         <div className="px-2 py-0.5 rounded bg-sky-700 text-white text-[10px] font-semibold whitespace-nowrap shadow">
           Tank: {Math.round(levelPct)}%
+        </div>
+      </Html>
+    </group>
+  );
+}
+
+function WeatherStationMast() {
+  const vaneRef = useRef();
+  useFrame(({ clock }) => {
+    if (vaneRef.current) {
+      vaneRef.current.rotation.y = clock.getElapsedTime() * 1.4;
+    }
+  });
+  return (
+    <group position={[13.5, 0, -10]}>
+      <mesh position={[0, 1.8, 0]} castShadow>
+        <cylinderGeometry args={[0.08, 0.1, 3.6, 8]} />
+        <meshStandardMaterial color="#64748B" metalness={0.5} />
+      </mesh>
+      <mesh position={[0, 2.3, 0.25]} rotation={[0.45, 0, 0]}>
+        <boxGeometry args={[0.9, 0.05, 0.6]} />
+        <meshStandardMaterial color="#1E3A8A" metalness={0.4} />
+      </mesh>
+      <group ref={vaneRef} position={[0, 3.7, 0]}>
+        <mesh>
+          <boxGeometry args={[0.9, 0.06, 0.06]} />
+          <meshStandardMaterial color="#E2E8F0" />
+        </mesh>
+      </group>
+      <Html position={[0, 4.3, 0]} center distanceFactor={24} style={{ pointerEvents: 'none' }}>
+        <div className="px-2 py-0.5 rounded bg-slate-800 text-white text-[10px] font-semibold whitespace-nowrap shadow">
+          Weather Mast
         </div>
       </Html>
     </group>
@@ -309,7 +340,6 @@ export default function FarmTwinScene({
     [-16, 0, 4],
   ];
 
-  // Arrange zones neatly on a 2-column grid
   const zonePositions = zones.map((z, idx) => {
     const col = idx % 2 === 0 ? -5.8 : 5.8;
     const row = Math.floor(idx / 2) * 11.6 - (Math.ceil(zones.length / 2) - 1) * 5.8;
@@ -320,7 +350,7 @@ export default function FarmTwinScene({
     <div className="w-full h-full relative rounded-xl overflow-hidden bg-gradient-to-b from-sky-100 to-emerald-50">
       <Canvas shadows camera={{ position: [18, 16, 20], fov: 45 }}>
         <Sky sunPosition={[100, 40, 80]} turbidity={4} rayleigh={1.2} />
-        <ambientLight intensity={0.65} />
+        <ambientLight intensity={0.68} />
         <directionalLight
           position={[18, 25, 14]}
           intensity={1.15}
@@ -331,9 +361,12 @@ export default function FarmTwinScene({
 
         {/* Farm Terrain Ground */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-          <planeGeometry args={[46, 46]} />
+          <planeGeometry args={[48, 48]} />
           <meshStandardMaterial color="#D9E8D2" roughness={0.95} />
         </mesh>
+
+        {/* Subtle Survey Grid */}
+        <gridHelper args={[44, 22, '#B6CCB0', '#C9DBC3']} position={[0, 0.01, 0]} />
 
         {/* Central Farm Pathway */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
@@ -351,8 +384,9 @@ export default function FarmTwinScene({
           <meshStandardMaterial color={mode === 'irrigation' ? '#0284C7' : '#475569'} />
         </mesh>
 
-        {/* Water Tank */}
+        {/* Water Tank & Weather Station */}
         <WaterTank levelPct={farm?.waterTankLevelPct ?? 75} />
+        <WeatherStationMast />
 
         {/* Perimeter Trees */}
         {treePositions.map((pos, i) => (

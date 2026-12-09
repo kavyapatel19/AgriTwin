@@ -375,18 +375,63 @@ export default function SimulationLabPage() {
                 {/* Before & After Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
                   {[
-                    { label: 'Soil Moisture', base: `${activeSim.baseline?.soilMoisture}%`, sim: `${activeSim.simulated?.soilMoisture}%` },
-                    { label: 'Est. Yield', base: `${activeSim.baseline?.estimatedYieldTons} t`, sim: `${activeSim.simulated?.estimatedYieldTons} t` },
-                    { label: 'Stress Risk', base: `${activeSim.baseline?.cropStressRiskPct}%`, sim: `${activeSim.simulated?.cropStressRiskPct}%` },
-                    { label: 'Water Use', base: `${Math.round((activeSim.baseline?.waterConsumptionLiters || 0) / 1000)}k L`, sim: `${Math.round((activeSim.simulated?.waterConsumptionLiters || 0) / 1000)}k L` },
-                    { label: 'Resource Eff.', base: `${activeSim.baseline?.resourceEfficiencyPct}%`, sim: `${activeSim.simulated?.resourceEfficiencyPct}%` },
-                  ].map((m) => (
-                    <div key={m.label} className="p-3 rounded-xl bg-[#F8FAF7] border border-slate-200/80">
-                      <p className="text-[11px] font-medium text-slate-500">{m.label}</p>
-                      <p className="text-xs text-slate-400 mt-1">Base: {m.base}</p>
-                      <p className="text-base font-bold text-[#166534]">{m.sim}</p>
-                    </div>
-                  ))}
+                    {
+                      label: 'Soil Moisture',
+                      base: activeSim.baseline?.soilMoisture ?? 0,
+                      sim: activeSim.simulated?.soilMoisture ?? 0,
+                      unit: '%',
+                      higherBetter: true,
+                    },
+                    {
+                      label: 'Est. Yield',
+                      base: activeSim.baseline?.estimatedYieldTons ?? 0,
+                      sim: activeSim.simulated?.estimatedYieldTons ?? 0,
+                      unit: ' t',
+                      higherBetter: true,
+                    },
+                    {
+                      label: 'Stress Risk',
+                      base: activeSim.baseline?.cropStressRiskPct ?? 0,
+                      sim: activeSim.simulated?.cropStressRiskPct ?? 0,
+                      unit: '%',
+                      higherBetter: false,
+                    },
+                    {
+                      label: 'Water Use',
+                      base: Math.round((activeSim.baseline?.waterConsumptionLiters || 0) / 1000),
+                      sim: Math.round((activeSim.simulated?.waterConsumptionLiters || 0) / 1000),
+                      unit: 'k L',
+                      higherBetter: false,
+                    },
+                    {
+                      label: 'Resource Eff.',
+                      base: activeSim.baseline?.resourceEfficiencyPct ?? 0,
+                      sim: activeSim.simulated?.resourceEfficiencyPct ?? 0,
+                      unit: '%',
+                      higherBetter: true,
+                    },
+                  ].map((m) => {
+                    const diff = Number((m.sim - m.base).toFixed(1));
+                    const isPositive = m.higherBetter ? diff >= 0 : diff <= 0;
+                    return (
+                      <div key={m.label} className="p-3 rounded-xl bg-[#F8FAF7] border border-slate-200/80">
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="text-[11px] font-medium text-[#64748B]">{m.label}</p>
+                          {diff !== 0 && (
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums ${
+                                isPositive ? 'bg-emerald-100 text-[#166534]' : 'bg-red-100 text-[#DC2626]'
+                              }`}
+                            >
+                              {diff > 0 ? `+${diff}` : diff}{m.unit}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1 tabular-nums">Base: {m.base}{m.unit}</p>
+                        <p className="text-base font-bold text-[#1E293B] tabular-nums">{m.sim}{m.unit}</p>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {/* Projection Chart */}

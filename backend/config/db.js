@@ -6,7 +6,7 @@ const connectDB = async () => {
   const uri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/agritwin_ai';
   try {
     const conn = await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 4000,
+      serverSelectionTimeoutMS: 1500,
     });
     console.log(`[MongoDB] Connected: ${conn.connection.host}/${conn.connection.name}`);
     return { mode: 'persistent', uri };

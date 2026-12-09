@@ -65,16 +65,33 @@ app.use('/api', apiLimiter);
 // Static uploads (images)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+let isDbReady = false;
+let dbMode = 'initializing';
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
+    ready: isDbReady,
+    dbMode,
     service: 'AgriTwin AI Backend (MERN)',
     uptimeSec: Math.round(process.uptime()),
     mqtt: getMQTTStatus(),
     simulator: sensorSimulator.getStatus(),
     timestamp: new Date().toISOString(),
   });
+});
+
+// Readiness gate while DB/seed warms up
+app.use('/api', (req, res, next) => {
+  if (!isDbReady && req.path !== '/health') {
+    res.setHeader('Retry-After', '2');
+    return res.status(503).json({
+      success: false,
+      message: 'AgriTwin AI backend is initializing the database. Retrying shortly...',
+    });
+  }
+  return next();
 });
 
 // API Routes
@@ -92,19 +109,28 @@ const PORT = process.env.PORT || 5000;
 
 async function startServer() {
   try {
+    // Open HTTP + Socket.IO port immediately so Vite proxy never gets ECONNREFUSED during DB warmup
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(PORT, '0.0.0.0', () => {
+        console.log(`[AgriTwin AI] Express + Socket.IO listening on port ${PORT}`);
+        resolve();
+      });
+    });
+
     const dbInfo = await connectDB();
+    dbMode = dbInfo.mode;
     // Auto-seed initial demo data if database is empty
     await seedDatabase();
+    isDbReady = true;
+    console.log(`[AgriTwin AI] Database ready (DB mode: ${dbInfo.mode})`);
+
     // Initialize TensorFlow.js models in background
     initTFModels().catch((e) => console.warn('[TF.js] Warmup warning:', e.message));
     // Optional MQTT listener
     initMQTT(io);
     // Daily Digital Twin snapshot cron
     startCronJobs();
-
-    server.listen(PORT, () => {
-      console.log(`[AgriTwin AI] Express + Socket.IO server running on port ${PORT} (DB mode: ${dbInfo.mode})`);
-    });
   } catch (err) {
     console.error('[AgriTwin AI] Failed to start backend:', err);
     process.exit(1);
